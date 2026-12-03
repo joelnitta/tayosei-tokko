@@ -1,0 +1,25 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# R / RStudio
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+.Renviron
+
+# Quarto build cache
+.quarto/
+# Rendered *.html and *_files/ are committed: GitHub Pages serves them from main.
+# Keep _freeze/ too (lets the slides re-render without re-running the R code).
+
+# Outputs written by the slides / instructor script
+day2/results/
+
+# Large binaries (over GitHub's 100 MB file limit)
+nitta-ferns-data-sci.pptx
+
+# Other
+syllabus.pdf
