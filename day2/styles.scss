@@ -1,0 +1,59 @@
+/*-- scss:defaults --*/
+$font-family-sans-serif: "Hiragino Sans", "Noto Sans JP", "Meiryo", sans-serif;
+$presentation-font-size-root: 34px;
+$presentation-heading-font: "Hiragino Sans", "Noto Sans JP", "Meiryo", sans-serif;
+$presentation-heading-color: #1b4d3e;
+$link-color: #2a7f62;
+$code-block-font-size: 0.62em;
+
+/*-- scss:rules --*/
+.reveal h1, .reveal h2 { font-weight: 700; }
+.reveal .slide-number { font-size: 0.5em; }
+
+// 時間割ラベル
+.period {
+  display: inline-block;
+  background: white;
+  color: #1b4d3e;
+  font-weight: 700;
+  padding: 0.1em 0.6em;
+  border-radius: 0.3em;
+  font-size: 1.6em;
+  vertical-align: middle;
+}
+
+// 付箋
+.sticky-green { background: #c8f0c8; padding: 0.1em 0.4em; border-radius: 0.2em; }
+.sticky-red   { background: #f7c6c6; padding: 0.1em 0.4em; border-radius: 0.2em; }
+
+.small { font-size: 0.7em; }
+.muted { color: #777; }
+
+.reveal .callout { font-size: 0.8em; }
+
+// 課題スライドの callout を読みやすく
+.reveal div.callout { font-size: 0.85em; }
+.reveal div.callout .callout-body-container,
+.reveal div.callout .callout-body-container p,
+.reveal div.callout .callout-body-container li { font-size: 1em; }
+.reveal div.callout .callout-title-container { font-size: 1em; }
+.reveal .smaller-text { font-size: 0.85em; }
+.reveal .smaller-text .callout { font-size: 0.9em; }
+
+// 枠付きボックス
+.box-green, .box-grey {
+  border-radius: 0.4em;
+  padding: 0.4em 0.8em;
+  margin-top: 0.4em;
+}
+.box-green { background: #e6f2ec; border-left: 0.35em solid #1b4d3e; }
+.box-grey  { background: #f0f0f0; border-left: 0.35em solid #888; }
+.box-green h4, .box-grey h4 { margin-top: 0.1em; }
+.reveal .small-list p { font-size: 0.75em; margin-bottom: 0.6em; }
+
+.md-rendered { background:white; border:2px solid #ccc; border-radius:0.3em; padding:0.2em 0.7em; text-align:left; font-size:0.8em; }
+.md-rendered h1 { font-size:1.3em; text-transform:none; border-bottom:1px solid #ccc; margin:0.2em 0; color:#222; }
+.md-rendered h2 { font-size:1.1em; text-transform:none; border-bottom:1px solid #ddd; margin:0.3em 0; color:#222; }
+.md-rendered p { margin:0.2em 0; }
+.md-rendered ul { margin:0.2em 0 0.2em 1.2em; }
+.md-rendered a { color:#0969da; }

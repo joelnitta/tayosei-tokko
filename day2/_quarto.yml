@@ -1,0 +1,25 @@
+project:
+  type: default
+  render:
+    - index.qmd
+    - slides.qmd
+    - assignment.qmd
+    - day1-install.qmd
+
+lang: ja
+
+# ---- 開講ごとに書き換える設定（ここだけ変えれば、各ページに反映される） ----
+day2-date: "12月10日（木）"                 # 第2回の日付
+day2-time: "12:50〜18:00（3〜5限）"          # 第2回の時間
+day2-room: "理学部1号館 122 教室（2階）"       # 教室
+install-deadline: "12月9日"                  # 事前準備（インストール）の期限
+# 課題の締切（課題ページとスライドの両方に表示される）
+# example 2026年12月24日（木）23:59
+assignment-deadline: "2026年12月18日（金）23:59"
+# Moodle のコースページ
+moodle-url: "https://moodle.gs.chiba-u.jp/moodle/course/view.php?id=50497"
+
+execute:
+  freeze: auto
+  warning: false
+  message: false

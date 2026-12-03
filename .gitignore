@@ -12,8 +12,10 @@ Thumbs.db
 
 # Quarto build cache
 .quarto/
-# Rendered *.html and *_files/ are committed: GitHub Pages serves them from main.
-# Keep _freeze/ too (lets the slides re-render without re-running the R code).
+# Rendered output is built by GitHub Actions (.github/workflows/pages.yml), not committed.
+# _freeze/ IS committed: it lets CI render without R.
+day2/*.html
+day2/*_files/
 
 # Outputs written by the slides / instructor script
 day2/results/

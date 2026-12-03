@@ -27,8 +27,8 @@ submit after class.
 | `images/` | Slide images | |
 | `_quarto.yml` | Project config | |
 
-Rendered output (`slides.html`, etc.), `_freeze/` (cached code results) and `*_files/` **are committed**,
-because GitHub Pages serves them. `day2/results/` (figures written by the code) and `.quarto/` are not.
+`_freeze/` (cached code results) **is committed**. Rendered output (`slides.html`, `*_files/`) is **not**:
+GitHub Actions builds it. `day2/results/` (figures written by the code) and `.quarto/` are not committed.
 
 ## Building the slides
 
@@ -47,12 +47,16 @@ quarto preview slides.qmd     # live preview while editing
 
 ## Publishing (GitHub Pages)
 
-Settings → Pages → Deploy from a branch → `main` / `(root)`. A `.nojekyll` file is already in place.
-Run `quarto render` before every commit so the committed HTML is current.
+Settings → Pages → Source: **GitHub Actions**. Every push to `main` runs `.github/workflows/pages.yml`,
+which installs Quarto (not R), renders `day2/` using the committed `_freeze/`, and deploys.
 
-- `https://<user>.github.io/<repo>/day2/slides.html`
-- `https://<user>.github.io/<repo>/day2/day1-install.html`
-- `https://<user>.github.io/<repo>/day2/assignment.html`
+Before every commit: run `quarto render` in `day2/` and commit the updated `_freeze/`.
+If you skip this after editing a `.qmd`, CI tries to run R and the build fails (so stale output never goes live).
+
+- `https://<user>.github.io/<repo>/` (`day2/index.qmd`: landing page with dates and links to the three pages)
+- `https://<user>.github.io/<repo>/slides.html`
+- `https://<user>.github.io/<repo>/day1-install.html`
+- `https://<user>.github.io/<repo>/assignment.html`
 
 ## Per-course settings (for reuse)
 

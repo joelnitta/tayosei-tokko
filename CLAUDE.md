@@ -49,7 +49,7 @@ Keep screenshots and helper scripts in a scratch directory, not in the repo.
 - `slides.qmd` and `instructor-script.R` mirror each other (same section numbers and code). Change both, then run the script end to end in a scratch project: it should produce `richness_map.png`, `pd_richness.png`, and `pd_map.png`.
 - Expected results (should match Day 1): PD rises with richness; richness peaks in Kii, Kyushu and Yaeyama; the 49°N outlier is removed with `filter(lat < 46)`.
 - If the workflow changes, update `assignment.qmd` (deliverables, rubric: 再現性 15 / コードの記録 10 / 解析の正しさ 10 / 考察 10 / 透明性 5 = 50, checklist) to match.
-- Rendered HTML and `_freeze/` are committed (GitHub Pages). Render before committing.
+- `_freeze/` is committed; rendered HTML and `*_files/` are not (git-ignored). GitHub Actions (`.github/workflows/pages.yml`) renders with Quarto only (no R) from the frozen output and deploys to Pages. Render locally and commit `_freeze/` before pushing, or CI fails.
 
 ## Things not yet verified
 

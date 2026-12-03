@@ -1,0 +1,24 @@
+---
+title: "多様性生物学特講1 授業資料"
+subtitle: "第2回：GBIF データと系統樹で調べる、日本のコケシノブ科の多様性"
+format:
+  html:
+    theme: cosmo
+    mainfont: "Hiragino Sans, Noto Sans JP, Meiryo, sans-serif"
+---
+
+千葉大学 多様性生物学特講1 の授業資料のページです。
+
+第2回では、GBIF の標本データと系統樹を使って、日本のコケシノブ科（Hymenophyllaceae）の種多様性と系統的多様性（PD）を調べます。
+R、Git、GitHub を使い、解析の過程を記録しながら進めます。
+
+- **日時**: {{< meta day2-date >}}　{{< meta day2-time >}}
+- **教室**: {{< meta day2-room >}}
+
+## ページ一覧
+
+- [**事前準備（インストール手順）**](day1-install.html)：R、RStudio、Git などの準備。{{< meta install-deadline >}}までに済ませてください。
+- [**第2回 スライド**](slides.html)：授業で使うスライド（ライブコーディングの内容）。
+- [**課題**](assignment.html)：課題の内容、提出方法、評価基準、チェックリスト。締切は {{< meta assignment-deadline >}}。
+
+提出は [Moodle]({{< meta moodle-url >}}) から行います。

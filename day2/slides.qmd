@@ -1,0 +1,1213 @@
+---
+title: "再現可能なデータ解析実践"
+subtitle: "多様性生物学特講1 第2回 ワークショップ"
+author: "ニッタ ジョエル"
+date: "2026-12-10"
+format:
+  revealjs:
+    theme: [default, styles.scss]
+    slide-number: true
+    incremental: false
+    code-line-numbers: false
+    code-copy: true
+    preview-links: false
+    footer: "多様性生物学特講1 第2回"
+    toc: false
+execute:
+  echo: true
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(sf)
+library(ape)
+library(ftolr)
+dir.create("results", showWarnings = FALSE)
+options(pillar.print_max = 5, pillar.print_min = 5, width = 80)
+```
+
+## 今日の予定
+
+| 時間 | 内容 |
+|------|------|
+| **3限** 12:50–14:20 | はじめに / R と RStudio / プロジェクトと Git / GBIF からデータ取得 |
+| **4限** 14:30–16:00 | データの整理 / 種数の地図 / AI と一緒にコーディング |
+| **5限** 16:10–17:40 | 系統樹と系統的多様性 / GitHub で共有 / 課題の説明 |
+| 〜18:00 | 予備（質問・トラブル対応） |
+
+## 今日のゴール
+
+1日目に見た「日本のシダ植物の生物多様性解析」の**ミニ版を自分の手で再現する**
+
+1. 標本データを**ダウンロード**する（1日目：標本庫の標本 30 万点）
+2. **有無マトリックス**に変換して、地点ごとの**種数**を地図にする
+3. 系統樹を使って**系統的多様性（PD）**を計算する（1日目：PD は種数と相関する）
+4. コードを **Git で記録**し、**GitHub で公開**する
+
+. . .
+
+→ 授業の目標：「自分が書いたコードを**共有・記録**すること」
+
+## 今日の題材：コケシノブ科
+
+:::: {.columns}
+::: {.column width="60%"}
+- *Hymenophyllaceae*：葉の厚さが細胞 1 層の「膜のような」シダ
+- 湿った森の岩や樹幹に着生
+- 日本に約 40 種
+- 配偶体が独立に生きるものも（1日目「配偶体の形」）
+
+::: {.box-green}
+**今日のデータ**：1980 年以降の標本<br>約 8,300 件・39 種
+:::
+:::
+::: {.column width="4%"}
+:::
+::: {.column width="36%"}
+![](images/hymenophyllum_mikawanum.jpg){width="100%"}
+
+::: {.small .muted}
+ミカワコケシノブ *Hymenophyllum mikawanum*（Photo: A. Ebihara）
+:::
+:::
+::::
+
+## 進め方：Software Carpentry 方式
+
+- **ライブコーディング**：講師が打つコードを、一緒に**自分で打つ**
+  - 手を動かすと覚えられる。ただし、長いコード（データの作成など）はコピペ OK
+- ミスは大歓迎（講師もよくミスします）
+- **付箋**を使います
+  - [緑]{.sticky-green}：できた！ / 大丈夫
+  - [赤]{.sticky-red}：困った・エラーが出た → パソコンに貼ると助けに行きます
+- 周りの人と相談して OK
+
+::: {.small}
+Software Carpentry（日本語）：<https://swcarpentry-ja.github.io/>
+:::
+
+## 準備の確認
+
+1日目に案内した**事前準備**（R・RStudio・Git・パッケージのインストール）は済んでいますか？
+
+RStudio を起動して、コンソールに貼り付けて実行（1日目のインストール手順の「6. 動作確認」と同じ）
+
+```{r}
+#| eval: false
+pkgs <- c("tidyverse", "rgbif", "ape", "ftolr", "usethis", "gitcreds",
+          "sf", "rnaturalearth", "rnaturalearthdata", "canaper")
+for (p in pkgs) {
+  ok <- requireNamespace(p, quietly = TRUE)
+  cat(if (ok) "OK  " else "NG  ", p, "\n")
+}
+system("git --version")
+```
+
+全部 `OK` なら[緑]{.sticky-green}、`NG` があれば[赤]{.sticky-red}（`install.packages("パッケージ名")` で再インストール）
+
+# 1. R と RStudio {background-color="#1b4d3e"}
+
+[3限]{.period}
+
+## RStudio の画面
+
+:::: {.columns}
+::: {.column width="58%"}
+![](images/rstudio_panes_annotated.png){width="100%"}
+
+::: {.small .muted}
+図：Software Carpentry "R for Reproducible Scientific Analysis"（CC BY 4.0）を改変
+:::
+:::
+::: {.column width="42%" .small-list}
+**① スクリプト**　コードを書いて**保存**する。`Ctrl/Cmd + Enter` で実行
+
+**② コンソール**　コードが実行される。ここに書いたものは保存されない
+
+**③ 環境・Git**　作ったオブジェクトの一覧。**Git** タブもここ
+
+**④ ファイル・図・ヘルプ**
+
+::: {.box-green}
+**再現性のために：コードは必ずスクリプトに書く**
+:::
+:::
+::::
+
+## コンソールは電卓
+
+```{r}
+3 + 5
+12 / 7
+```
+
+## オブジェクト
+
+`<-` で値に名前をつける（「代入」）
+
+```{r}
+n_species <- 674
+n_species
+n_species * 2
+```
+
+::: {.small}
+- 1日目：日本のシダ類 674 種
+- ショートカット：`Alt + -`（Mac は `Option + -`）
+:::
+
+## ベクトル
+
+同じ種類の値の並び。`c()` で作る
+
+```{r}
+genera <- c("Hymenophyllum", "Crepidomanes", "Vandenboschia")
+genera
+length(genera)
+genera[2]
+```
+
+## 関数
+
+`関数名(引数 = 値)` の形で使う
+
+```{r}
+round(3.14159, digits = 2)
+mean(c(10, 20, 30))
+```
+
+困ったら**ヘルプ**
+
+```{r}
+#| eval: false
+?round
+```
+
+## パッケージ
+
+- 誰かが作った関数のまとまり（1日目：`canaper` を作った話）
+- インストールは一度だけ、`library()` は毎回
+
+```{r}
+#| eval: false
+install.packages("tidyverse")   # 一度だけ（事前準備で済み）
+```
+
+```{r}
+library(tidyverse)               # R を起動するたびに
+```
+
+## データフレーム
+
+表形式のデータ。1 列 = 1 変数、1 行 = 1 観察
+
+```{r}
+sample_df <- tibble(
+  species = c("sp_A", "sp_B", "sp_C"),
+  lat     = c(34.5, 33.0, 36.1),
+  long    = c(130.1, 140.2, 135.3)
+)
+sample_df
+```
+
+```{r}
+sample_df$lat
+```
+
+## 課題 1
+
+::: {.callout-tip}
+## やってみよう（3分）
+
+`genera` に `"Abrodictyum"` を加えた新しいベクトル `genera2` を作り、その長さを確認しよう
+:::
+
+. . .
+
+::: {.callout-note collapse="true"}
+## 解答例
+
+```{r}
+genera2 <- c(genera, "Abrodictyum")
+length(genera2)
+```
+:::
+
+## 重要なポイント
+
+- コードは**スクリプト**に書いて保存する
+- `<-` でオブジェクトを作る
+- 関数は `関数名(引数)`、困ったら `?関数名`
+- パッケージは `library()` で読み込む
+- データは**データフレーム**で扱う
+
+# 2. プロジェクトと Git {background-color="#1b4d3e"}
+
+[3限]{.period}
+
+## なぜ「プロジェクト」？
+
+- 解析に必要なもの（データ・コード・結果）を**一つのフォルダ**にまとめる
+- **相対パス**が使える
+  - ✕ `read_csv("C:/Users/taro/Desktop/最終版2/data.csv")`
+  - ○ `read_csv("data_raw/data.csv")`
+- フォルダごと渡せば、**他の人のパソコンでもそのまま動く** → 再現性
+
+## プロジェクトを作る
+
+1. **File > New Project > New Directory > New Project**
+2. Directory name：`fern-analysis`
+3. 場所：デスクトップなど分かりやすいところ
+4. **Create Project**
+
+. . .
+
+フォルダを作る（コンソールで）
+
+```{r}
+#| eval: false
+dir.create("data_raw")   # 生データ：絶対に手で編集しない
+dir.create("results")    # 図や表：コードからいつでも再生成できる
+```
+
+**File > New File > R Script** → `analysis.R` として保存
+
+## フォルダの構成
+
+```
+fern-analysis/
+├── fern-analysis.Rproj   ← ダブルクリックで開く
+├── analysis.R            ← 解析コード（今日書くもの）
+├── data_raw/             ← 生データ（編集しない）
+│   └── hymenophyllaceae_gbif.csv
+└── results/              ← 図・表（コードで作る）
+    ├── richness_map.png
+    └── ...
+```
+
+## Git とは？
+
+1日目：「再現可能にするには…**Git**（コードのバージョン管理）」
+
+:::: {.columns}
+::: {.column width="50%"}
+**Git なし**
+
+```
+analysis.R
+analysis_v2.R
+analysis_v2_最終.R
+analysis_v2_最終_本当に最終.R
+```
+:::
+::: {.column width="50%"}
+**Git あり**
+
+- ファイルは常に一つ
+- 変更の**履歴**（いつ・何を・なぜ）が残る
+- いつでも過去に戻れる
+- GitHub で**共有**できる
+:::
+::::
+
+## Git の初期設定（一度だけ）
+
+名前とメールアドレスを登録（GitHub に登録したもの）
+
+```{r}
+#| eval: false
+usethis::use_git_config(
+  user.name  = "Taro Chiba",
+  user.email = "taro@example.com"
+)
+```
+
+プロジェクトを Git で管理する
+
+```{r}
+#| eval: false
+usethis::use_git()
+```
+
+→ 「コミットしますか？」は **Yes**（1 を選ぶ）、RStudio が再起動して右上に **Git** タブが出る
+
+## 秘密を Git に入れない
+
+後で AI の API キーを使います。キーを保存するファイル（`.Renviron`）を Git の管理から外しておく
+
+```{r}
+#| eval: false
+usethis::use_git_ignore(".Renviron")
+```
+
+::: {.callout-warning}
+パスワードや API キーを GitHub に上げると、**世界中に公開**されます
+:::
+
+## コミットとは？
+
+**コミット** = 「この時点の状態を記録する」セーブポイント
+
+![](images/git-staging-area.svg){width="85%" fig-align="center"}
+
+- **作業ディレクトリ**：ファイルを編集する場所
+- **ステージ**（staging area）：次のコミットに含める変更を選ぶ
+- **リポジトリ**（`.git`）：コミットの履歴が保存される
+
+::: {.small .muted}
+図：Software Carpentry "Version Control with Git"（CC BY 4.0）
+:::
+
+## RStudio でコミットする（1）
+
+:::: {.columns}
+::: {.column width="62%"}
+![](images/RStudio_screenshot_commit.png){width="100%"}
+:::
+::: {.column width="38%"}
+1. 右上の **Git** タブ（またはツールバーの Git ボタン）
+2. **Commit** をクリック
+:::
+::::
+
+::: {.small .muted}
+図：Software Carpentry "Version Control with Git"（CC BY 4.0）
+:::
+
+## RStudio でコミットする（2）
+
+:::: {.columns}
+::: {.column width="62%"}
+![](images/RStudio_screenshot_review.png){width="100%"}
+:::
+::: {.column width="38%"}
+3. コミットするファイルの **Staged** にチェック（下に変更点＝**差分**が出る）
+4. 右上にメッセージ：`プロジェクトを作成`
+5. **Commit**
+:::
+::::
+
+これから**各セクションの終わりにコミット**します
+
+::: {.small .muted}
+図：Software Carpentry "Version Control with Git"（CC BY 4.0）
+:::
+
+## 重要なポイント
+
+- 解析は**プロジェクト**単位で。パスは**相対パス**
+- 生データ（`data_raw/`）は**編集しない**
+- **Git** で変更の履歴を残す。小まめにコミット
+- 秘密（キー・パスワード）は Git に入れない
+
+# 3. GBIF からデータを取得 {background-color="#1b4d3e"}
+
+[3限]{.period}
+
+## GBIF とは？
+
+**Global Biodiversity Information Facility**（地球規模生物多様性情報機構）<https://www.gbif.org>
+
+- 世界中の標本庫・博物館・市民科学（iNaturalist など）の**生物の分布記録**を集めたデータベース
+- 30 億件以上、誰でも無料で使える
+- 1日目の日本のシダ植物のデータも、日本の**標本庫**の標本から
+
+. . .
+
+R から直接ダウンロード → **ダウンロードの手順そのものがコードに残る**
+
+## データをダウンロードする
+
+`analysis.R` に書いて実行（30秒〜1分）
+
+```{r}
+#| eval: false
+library(tidyverse)
+library(rgbif)
+
+ferns_gbif <- occ_data(
+  scientificName = "Hymenophyllaceae",   # コケシノブ科
+  country        = "JP",                  # 日本
+  hasCoordinate  = TRUE,                  # 緯度経度がある
+  basisOfRecord  = "PRESERVED_SPECIMEN",  # 標本
+  year           = "1980,2026",           # 1980年以降
+  limit          = 10000
+)
+```
+
+::: {.small .muted}
+`occ_data()` で取れるのは 1 万件まで。もっと大きなデータは `occ_download()`（GBIF アカウントが必要・DOI が付く）
+:::
+
+## 結果を見て、保存する
+
+```{r}
+#| eval: false
+ferns_gbif$meta$count    # 件数
+ferns_raw <- ferns_gbif$data
+dim(ferns_raw)           # 列が 140 もある！
+
+# 必要な列だけ残して、生データとして保存
+ferns_raw <- ferns_raw |>
+  select(
+    key, species, scientificName, taxonRank,
+    decimalLatitude, decimalLongitude, coordinateUncertaintyInMeters,
+    year, institutionCode, catalogNumber
+  )
+
+write_csv(ferns_raw, "data_raw/hymenophyllaceae_gbif.csv")
+```
+
+. . .
+
+::: {.callout-note}
+## ダウンロードできなかった人
+
+Moodle から `hymenophyllaceae_gbif.csv` をダウンロードして `data_raw/` に置く
+:::
+
+## データは変わる
+
+GBIF には毎日新しいデータが追加される → **来月ダウンロードすると結果が変わるかも**
+
+だから：
+
+- ダウンロードしたデータを `data_raw/` に**保存**しておく
+- 論文では、ダウンロードの **DOI** を引用する（`occ_download()`）
+
+. . .
+
+**コミット**：`GBIF から生データを取得`
+
+# 4. データの整理 {background-color="#1b4d3e"}
+
+[4限]{.period}
+
+## データを読み込む
+
+以降は、保存した CSV から始める
+
+```{r}
+ferns_raw <- read_csv("data_raw/hymenophyllaceae_gbif.csv")
+ferns_raw
+```
+
+## `select()`：列を選ぶ
+
+```{r}
+ferns_raw |>
+  select(species, lat = decimalLatitude, long = decimalLongitude)
+```
+
+::: {.small}
+`|>`（**パイプ**）：「左の結果を右の関数に渡す」。`Ctrl/Cmd + Shift + M`
+:::
+
+## `filter()`：行を選ぶ
+
+```{r}
+ferns_raw |>
+  filter(year >= 2020)
+```
+
+## `count()`：数える
+
+種まで同定されていない記録は？
+
+```{r}
+ferns_raw |>
+  count(taxonRank)
+```
+
+## 種名のない記録
+
+```{r}
+ferns_raw |>
+  filter(is.na(species)) |>
+  select(scientificName, taxonRank)
+```
+
+## パイプでつなげて整理する
+
+```{r}
+ferns <- ferns_raw |>
+  filter(!is.na(species)) |>                          # 種名がある
+  filter(is.na(coordinateUncertaintyInMeters) |
+           coordinateUncertaintyInMeters <= 10000) |>  # 座標の誤差 10km 以下
+  select(species, lat = decimalLatitude, long = decimalLongitude) |>
+  distinct()                                           # 重複を除く
+
+ferns
+```
+
+## 何種？
+
+```{r}
+ferns |>
+  distinct(species) |>
+  nrow()
+```
+
+## 課題 2
+
+::: {.callout-tip}
+## やってみよう（5分）
+
+記録数が最も多い種は？ 上位 5 種を表示しよう
+
+ヒント：`count()`、`arrange()`、`desc()`、`head()`
+:::
+
+. . .
+
+::: {.callout-note collapse="true"}
+## 解答例
+
+```{r}
+ferns |>
+  count(species) |>
+  arrange(desc(n)) |>
+  head(5)
+```
+
+`count(species, sort = TRUE)` でも OK
+:::
+
+## 重要なポイント
+
+- `select()` 列、`filter()` 行、`count()` 数える、`distinct()` 重複除去
+- `|>` で処理を**順番に**つなげる
+- 生データは変えずに、**整理後のデータを新しいオブジェクト**に入れる
+
+. . .
+
+**コミット**：`データの整理`
+
+# 5. 種数の地図 {background-color="#1b4d3e"}
+
+[4限]{.period}
+
+## 1日目：分布データを有無マトリックスに
+
+:::: {.columns}
+::: {.column width="45%"}
+| 種 | 緯度 | 経度 |
+|----|----|----|
+| sp A | 34.5 | 130.1 |
+| sp B | 33.0 | 140.2 |
+| sp B | 36.1 | 135.3 |
+:::
+::: {.column width="10%"}
+<br>→
+:::
+::: {.column width="45%"}
+| | sp A | sp B | sp C |
+|---|---|---|---|
+| 地点 1 | 1 | 1 | 0 |
+| 地点 2 | 0 | 1 | 1 |
+| 地点 3 | 0 | 0 | 1 |
+:::
+::::
+
+約 20 km × 20 km のグリッド → 今日は **0.2 度**（約 20 km）
+
+## 座標をグリッドにまとめる
+
+```{r}
+grid_size <- 0.2
+
+ferns_grid <- ferns |>
+  mutate(
+    lat_cell  = floor(lat / grid_size) * grid_size + grid_size / 2,
+    long_cell = floor(long / grid_size) * grid_size + grid_size / 2
+  ) |>
+  distinct(species, lat_cell, long_cell)
+
+ferns_grid
+```
+
+## 有無マトリックス
+
+```{r}
+comm_matrix <- ferns_grid |>
+  mutate(present = 1) |>
+  pivot_wider(names_from = species, values_from = present, values_fill = 0)
+
+dim(comm_matrix)
+comm_matrix[1:4, 1:5]
+```
+
+## 地点ごとの種数
+
+```{r}
+richness <- ferns_grid |>
+  count(lat_cell, long_cell, name = "richness")
+
+richness |>
+  arrange(desc(richness))
+```
+
+## 地図を描く：コード
+
+```{r}
+library(sf)
+japan <- rnaturalearth::ne_countries(
+  country = "Japan", scale = "medium", returnclass = "sf"
+)
+
+richness_map <- ggplot() +
+  geom_sf(data = japan, fill = "grey90", color = "grey60") +
+  geom_tile(
+    data = richness,
+    aes(x = long_cell, y = lat_cell, fill = richness)
+  ) +
+  scale_fill_viridis_c() +
+  labs(x = NULL, y = NULL, fill = "Richness") +
+  theme_bw()
+```
+
+::: {.small}
+`ggplot()` + 層（`geom_...`）を `+` で重ねていく
+:::
+
+## 地図を描く：結果
+
+```{r}
+#| echo: false
+#| fig-width: 7
+#| fig-height: 7
+#| out-height: "560px"
+richness_map
+```
+
+## 図を保存する
+
+```{r}
+ggsave("results/richness_map.png", richness_map, width = 6, height = 6)
+```
+
+- 図はマウスで保存しない → **コードで保存**すれば、データが変わってもすぐ作り直せる
+
+## 考えてみよう {.smaller-text}
+
+::: {.callout-tip}
+## 課題 3（5分）
+
+1. `grid_size` を `0.5` に変えて、地図を描き直そう。何が変わる？
+2. 地図の**外**（北緯 49 度など）にある点は何だろう？ どうすればいい？
+:::
+
+. . .
+
+- 実際のデータには**間違い**（座標の入力ミス、国外の点）が必ずある
+- 1日目の研究でも、データのクリーニングに一番時間がかかった
+- 除外するなら、**コードで**除外する（例：`filter(lat < 46)`）→ 何をしたか記録に残る
+
+. . .
+
+**コミット**：`種数の地図`
+
+# 6. AI と一緒にコーディング {background-color="#1b4d3e"}
+
+[4限]{.period}
+
+## チャット AI と AI エージェント
+
+:::: {.columns}
+::: {.column width="48%"}
+::: {.box-grey}
+**💬 チャット AI**
+
+ChatGPT、Gemini など
+
+- 質問すると、答え（コード）を返す
+- **コピペして実行するのは自分**
+:::
+:::
+::: {.column width="4%"}
+:::
+::: {.column width="48%"}
+::: {.box-green}
+**🤖 AI エージェント**
+
+Posit Assistant、Claude Code など
+
+- 目標を伝えると、**計画**を立てて
+- **ファイルを編集**し、**コードを実行**し、
+- 結果を見て**やり直す**
+:::
+:::
+::::
+
+. . .
+
+今日使うのは **Posit Assistant**：RStudio の中で動く AI エージェント
+
+## Posit Assistant を設定する
+
+1. Posit Assistant のパネルを開く
+2. **Configure provider** → **Anthropic** の **Connect**
+3. 配布した **API キー**を貼り付ける
+4. モデルは **Claude Haiku** を選ぶ
+
+::: {.callout-warning}
+## API キーは「パスワード」
+
+- コードの中に書かない、GitHub に上げない、人に見せない
+- 今日の授業が終わったら無効になります
+:::
+
+## デモ
+
+Posit Assistant に頼んでみる（**Plan モード**）
+
+> `analysis.R` の `richness_map` のコードを参考に、緯度（`lat_cell`）ごとの平均種数を折れ線グラフにしてください。図は `results/richness_by_lat.png` に保存してください。
+
+. . .
+
+1. AI が立てた**計画**を読む → 承認
+2. AI がコードを書いて**実行**する
+3. **結果を確認**する（図は正しい？）
+4. Git タブで**何が変わったか（差分）**を確認してからコミット
+
+## AI はまちがえる
+
+> `ferns` データの `elevation` 列を使って、標高ごとの種数を図にして
+
+. . .
+
+- `ferns` に `elevation` 列はない（`select()` で落とした）
+- AI はそれに気づく？ それとも、**ありもしない列や関数をでっちあげる**？
+
+. . .
+
+**データを一番よく知っているのは自分**
+
+## AI との付き合い方
+
+1. **まず自分で考える**（何がしたいのかを言葉にする）
+2. **具体的に頼む**（データ名・列名・エラーメッセージ全文・使っているパッケージ）
+3. **必ず実行して、結果を確認する**
+4. **説明できないコードはコミットしない**
+5. 未公開データ・個人情報を AI に渡さない（今日の GBIF データは公開データなので OK）
+6. **使ったら記録する**（課題の README に書く）
+
+## AI と再現性
+
+- 同じ質問をしても、AI は**毎回違う答え**を返す → AI の会話は再現できない
+- 再現できるのは**コード**と **Git の履歴**
+- だから、記録するのは「AI との会話」ではなく「**確認したコード**」
+
+## 課題：AI に頼んでみよう
+
+::: {.callout-tip}
+## やってみよう（10分）
+
+次のどれかを Posit Assistant に頼んで、**実行・確認・コミット**しよう
+
+- 種数の地図の色を変える／タイトルを付ける
+- 記録数の多い上位 10 種の棒グラフを作る
+- 自分のコードの一部を選んで「このコードを説明して」と頼む
+:::
+
+# 7. 系統樹と系統的多様性 {background-color="#1b4d3e"}
+
+[5限]{.period}
+
+## 1日目：系統的多様性（PD）
+
+- **系統樹**：種の関係を表す図
+- **PD** = 群集の種をつなぐ**枝の長さの合計**（Faith 1992）
+- 種数が同じでも、PD は違うことがある
+- PD は種数と**相関**する（予想通り）
+
+. . .
+
+使う系統樹：**FTOL**（1日目に紹介した、常に最新状態を保つ全シダ類系統樹）
+
+## FTOL を読み込む
+
+```{r}
+library(ape)
+library(ftolr)
+
+fern_tree <- ft_tree(drop_og = TRUE)
+fern_tree
+```
+
+## 学名を照合する
+
+GBIF は `"Genus species"`、系統樹は `"Genus_species"`
+
+```{r}
+head(fern_tree$tip.label, 3)
+
+ferns_grid <- ferns_grid |>
+  mutate(species_tree = str_replace(species, " ", "_"))
+
+species_list <- ferns_grid |>
+  distinct(species_tree) |>
+  mutate(in_tree = species_tree %in% fern_tree$tip.label)
+
+species_list |>
+  count(in_tree)
+```
+
+## 系統樹にない種
+
+```{r}
+species_list |>
+  filter(!in_tree)
+```
+
+. . .
+
+- 分類体系（学名）の違い、DNA 配列がまだない種など
+- 1日目：分類体系は**共通言語** → 違う「言語」のデータをつなぐのは大変
+- 今日はこの 4 種を除いて進める
+
+## コケシノブ科の系統樹
+
+```{r}
+#| output-location: column
+#| fig-width: 5
+#| fig-height: 8
+#| out-height: "580px"
+hymeno_tree <- keep.tip(
+  fern_tree,
+  species_list |>
+    filter(in_tree) |>
+    pull(species_tree)
+)
+plot(hymeno_tree, cex = 0.8)
+```
+
+## 関数を書く
+
+PD を計算する**自分の関数**を作る
+
+```{r}
+calc_pd <- function(species, tree) {
+  sub_tree <- keep.tip(tree, species)   # 群集の種だけの系統樹
+  sum(sub_tree$edge.length)             # 枝の長さの合計
+}
+```
+
+試してみる
+
+```{r}
+calc_pd(c("Hymenophyllum_barbatum", "Crepidomanes_parvulum"), hymeno_tree)
+calc_pd(c("Hymenophyllum_barbatum", "Hymenophyllum_polyanthos"), hymeno_tree)
+```
+
+::: {.small .muted}
+同じ属の 2 種のほうが PD が小さい。研究では `picante::pd()` や `canaper` などのパッケージを使う
+:::
+
+## 地点ごとに PD を計算する
+
+```{r}
+pd_by_cell <- ferns_grid |>
+  filter(species_tree %in% hymeno_tree$tip.label) |>
+  group_by(lat_cell, long_cell) |>
+  filter(n() >= 2) |>                     # 2種以上の地点
+  summarize(
+    richness = n(),
+    pd       = calc_pd(species_tree, hymeno_tree),
+    .groups  = "drop"
+  )
+
+pd_by_cell
+```
+
+## 課題 4・5
+
+::: {.callout-tip}
+## やってみよう（15分・AI 使用可）
+
+4. 種数（`richness`）と PD の**散布図**を描こう（1日目「PD は種数と相関している」）
+5. PD の**地図**を描こう（種数の地図のコードを参考に）
+
+図は `results/` に保存してコミットしよう
+:::
+
+## 解答例：散布図
+
+```{r}
+#| output-location: column
+#| fig-width: 5
+#| fig-height: 4.5
+#| out-width: "100%"
+pd_richness_plot <- ggplot(
+  pd_by_cell,
+  aes(x = richness, y = pd)
+) +
+  geom_point(alpha = 0.5) +
+  geom_smooth() +
+  labs(
+    x = "Species richness",
+    y = "Phylogenetic diversity (PD)"
+  ) +
+  theme_bw()
+
+pd_richness_plot
+```
+
+```{r}
+#| include: false
+ggsave("results/pd_richness.png", pd_richness_plot, width = 5, height = 4)
+```
+
+## 解答例：PD の地図
+
+```{r}
+#| output-location: column
+#| fig-width: 6
+#| fig-height: 6
+#| out-height: "560px"
+pd_map <- ggplot() +
+  geom_sf(
+    data = japan,
+    fill = "grey90", color = "grey60"
+  ) +
+  geom_tile(
+    data = pd_by_cell,
+    aes(x = long_cell, y = lat_cell, fill = pd)
+  ) +
+  scale_fill_viridis_c() +
+  labs(x = NULL, y = NULL, fill = "PD") +
+  theme_bw()
+
+pd_map
+```
+
+```{r}
+#| include: false
+ggsave("results/pd_map.png", pd_map, width = 6, height = 6)
+```
+
+## 考えてみよう
+
+- PD が種数の割に**高い**地点・**低い**地点はどこ？
+- 1日目の日本全体のシダ類の結果（「系統樹の枝は九州で短く、南北で長い」）と比べてどう？
+- 「予想より高い・低い」を統計的に調べるには？ → 1日目の**ランダム化**（`canaper`）＝課題のボーナス
+
+. . .
+
+**コミット**：`系統的多様性`
+
+# 8. GitHub で共有 {background-color="#1b4d3e"}
+
+[5限]{.period}
+
+## 再現性チェック
+
+本当に**最初から最後まで**動く？
+
+1. **Session > Restart R**（R をまっさらにする）
+2. GBIF のダウンロード部分をコメントアウト（`#`）して、保存した CSV を読む形に
+3. **Code > Run Region > Run All**（`Ctrl/Cmd + Alt + R`）
+4. エラーなく最後まで動いて、`results/` の図が作り直されれば OK
+
+. . .
+
+::: {.small}
+「自分のパソコンの R に残っていたオブジェクト」に頼っていないかを確認する
+:::
+
+## README ＝ リポジトリの「表紙」
+
+- 何の解析か・何が入っているか・**どうやれば再現できるか**を書く文書
+- GitHub では、リポジトリを開くと**自動的に表示**される
+- 初めて見る人（共同研究者、数か月後の自分）が、**コードを読まなくても**分かるように
+- 1日目：PPG II のリポジトリにも README がある
+
+. . .
+
+書き方は **Markdown**（マークダウン）→ 次のスライド
+
+## Markdown：生のテキストと表示結果 {#markdown-raw-rendered}
+
+:::: {.columns}
+
+::: {.column width="52%"}
+**生のテキスト**（`README.md`）
+
+```markdown
+# コケシノブ科の解析
+
+## 概要
+GBIF の標本データを使った。
+
+- **太字**にする
+- `analysis.R` はコード
+
+詳しくは [GBIF](https://www.gbif.org)
+```
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="44%"}
+**表示結果**（GitHub 上）
+
+```{=html}
+<div class="md-rendered">
+<h1>コケシノブ科の解析</h1>
+<h2>概要</h2>
+<p>GBIF の標本データを使った。</p>
+<ul>
+<li><strong>太字</strong>にする</li>
+<li><code>analysis.R</code> はコード</li>
+</ul>
+<p>詳しくは <a href="#/markdown-raw-rendered">GBIF</a></p>
+</div>
+```
+:::
+
+::::
+
+左の**記号**（`#`, `**`, `-` など）が、右の**見た目**に変わる
+
+## Markdown の書き方 {#markdown-cheatsheet}
+
+::: {.small-list}
+- **見出し**：行頭に `#`（大）、`##`（中）。`#` のあとに**空白**を入れる
+- **太字**：`**太字**`
+- **箇条書き**：行頭に `- `（ハイフンと空白）
+- **コード**：`` `analysis.R` ``（バッククォートで囲む）
+- **リンク**：`[表示する文字](URL)`
+- **段落**：**空行**で区切る（改行だけでは、つながって表示される）
+:::
+
+. . .
+
+::: {.box-green}
+困ったら、**生のテキスト**と**表示結果**を見比べる。書き方は AI に聞いてもよい
+:::
+
+## やってみよう（5分）：README を書く
+
+RStudio で README.md を作って開く
+
+```{r}
+#| eval: false
+usethis::use_readme_md()
+```
+
+次の内容を書く（見出し・箇条書き・太字を使ってみる）
+
+```markdown
+# 日本産コケシノブ科の系統的多様性
+
+GBIF の標本データ（1980年以降）と FTOL を使って、
+種数と系統的多様性（PD）の分布を調べた。
+
+## 再現方法
+1. `analysis.R` を上から実行する
+2. `results/` に図ができる
+```
+
+. . .
+
+保存して、**コミット**（「README を追加」）。課題の README はもっと詳しく書く（課題ページ参照）
+
+## GitHub とつなぐ（一度だけ）
+
+GitHub の**トークン**（パスワードの代わり）を作って登録
+
+```{r}
+#| eval: false
+# ブラウザが開く → 一番下の Generate token → トークンをコピー
+usethis::create_github_token()
+
+# コピーしたトークンを貼り付け
+gitcreds::gitcreds_set()
+```
+
+## GitHub にアップロードする
+
+```{r}
+#| eval: false
+usethis::use_github()
+```
+
+- GitHub にリポジトリが作られ、これまでのコミットがすべてアップロードされる
+- ブラウザでリポジトリのページが開く
+
+. . .
+
+以後は：**Commit** → **Push**（緑の上向き矢印）
+
+## GitHub で README を見る
+
+ブラウザで自分のリポジトリを開き、`README.md` を表示
+
+- ファイル一覧の下に、README が**表示結果**で出ている
+- `README.md` のページで、**「Preview」と「Code」を切り替える**
+  - **Code**：生のテキスト（記号がそのまま見える）
+  - **Preview**：表示結果
+
+. . .
+
+::: {.box-green}
+見出し・箇条書き・太字が、思ったとおりに表示されているか確認する。**ここで直さない**（直すときは RStudio で編集 → コミット → Push）
+:::
+
+## 公開されたコード
+
+- 1日目：PPG II の議論は **GitHub** で行われ、記録が永遠に・オープンに残る
+- 今日の皆さんのコードも同じ：誰でも見られる・再現できる
+- 研究のコードも、論文と一緒に GitHub で公開するのが当たり前になりつつある
+
+. . .
+
+実行環境も記録しておくと親切
+
+```{r}
+#| eval: false
+sessionInfo()
+```
+
+# 9. 課題とまとめ {background-color="#1b4d3e"}
+
+[5限]{.period}
+
+## 課題（成績の 50%）
+
+今日の解析を、**自分で選んだ別のデータ**で行い、GitHub で公開する
+
+- 別の**科**、**地域**を絞る、**グリッドサイズ**を変える、など
+- 種数の地図・PD の地図・散布図 ＋ README（考察・再現方法・**AI 利用の記録**）
+- **締切**：{{< meta assignment-deadline >}}
+- **提出**：リポジトリの URL を Moodle に
+
+詳しくは課題のページ（`assignment.html`）を参照
+
+## 今日やったこと ↔ 授業の目標
+
+| 授業の目標 | 今日やったこと |
+|------|------|
+| データ解析における**再現可能性**の重要性を説明する | 生データの保存、相対パス、Restart R して再実行 |
+| なぜ解析の再現に**プログラミング**が必要か説明する | ダウンロードから図の作成までをすべてコードで |
+| 自分が書いたコードを**共有・記録**する | Git でコミット、GitHub で公開 |
+
+## もっと学びたい人へ
+
+- **Software Carpentry（日本語）**：<https://swcarpentry-ja.github.io/>
+  - R による再現可能な科学的分析、Git によるバージョン管理など
+- **R for Data Science (2e)**：<https://r4ds.hadley.nz/>
+- **canaper**（系統的固有性の解析）：<https://docs.ropensci.org/canaper/>
+- **ftolr**（シダ類の系統樹）：<https://fernphy.github.io/>
+
+## フィードバック
+
+付箋に書いて貼ってください
+
+- [緑]{.sticky-green}：良かったこと
+- [赤]{.sticky-red}：改善してほしいこと・分からなかったこと
+
+**お疲れさまでした！**

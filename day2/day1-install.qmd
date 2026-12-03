@@ -1,0 +1,193 @@
+---
+title: "第2回ワークショップに向けて"
+subtitle: "多様性生物学特講1（1日目の最後に）"
+author: "ニッタ ジョエル"
+format:
+  revealjs:
+    theme: [default, styles.scss]
+    slide-number: true
+    footer: "多様性生物学特講1"
+---
+
+## 第2回：再現可能なデータ解析実践
+
+- **日時**：{{< meta day2-date >}} {{< meta day2-time >}}
+- **場所**：{{< meta day2-room >}}
+- **持ち物**：ノートパソコン（電源アダプターも）
+
+. . .
+
+今日の講義で見た「日本のシダ植物の生物多様性解析」の**ミニ版を自分の手で再現**します
+
+- GBIF から標本データをダウンロード → 種数の地図 → 系統的多様性
+- コードを Git で記録し、GitHub で公開（**これが成績の 50%**）
+
+## 事前準備（{{< meta install-deadline >}}までに）
+
+当日すぐに解析を始められるように、**自分のパソコンに以下をインストール**してください
+
+1. **R**（4.4 以上）
+2. **RStudio**（2026.04 以上）
+3. **Git**
+4. **GitHub** のアカウント作成（無料）
+5. **R パッケージ**のインストール
+6. **動作確認**
+7. AI アシスタント **Posit Assistant** のインストール
+
+. . .
+
+→ 次のスライドから順に説明します
+
+## 1. R をインストールする
+
+::: {.panel-tabset}
+
+### Windows
+
+1. <https://cran.r-project.org/> を開く
+2. 「Download R for Windows」→「base」→「Download R-4.x.x for Windows」
+3. ダウンロードした `.exe` を実行し、設定はすべてデフォルトのまま「次へ」
+
+### Mac
+
+1. <https://cran.r-project.org/> →「Download R for macOS」
+2. 自分の Mac に合ったファイルを選ぶ
+   - M1〜M4 などの **Apple シリコン**：`R-4.x.x-arm64.pkg`
+   - **Intel** の Mac：`R-4.x.x-x86_64.pkg`
+   - 確認：Apple メニュー →「この Mac について」
+3. ダウンロードした `.pkg` を開き、指示に従ってインストール
+
+**macOS 14 以上**が必要です
+
+:::
+
+R がすでに入っている人：**4.4 以上**か確認
+
+## 2. RStudio をインストールする
+
+<https://posit.co/download/rstudio-desktop/> から最新版をダウンロード
+
+::: {.panel-tabset}
+
+### Windows
+
+- `RStudio-2026.xx.x-xxx.exe` をダウンロードして実行
+- 設定はすべてデフォルトのままで OK
+
+### Mac
+
+- `RStudio-2026.xx.x-xxx.dmg` をダウンロードして開く
+- RStudio のアイコンを「アプリケーション」フォルダにドラッグ
+- **macOS 14（Sonoma）以上**が必要
+
+:::
+
+**バージョン 2026.04 以上**が必要です（AI アシスタントのため）
+
+- 確認方法：RStudio のメニュー「Help → About RStudio」
+
+## 3. Git をインストールする
+
+::: {.panel-tabset}
+
+### Windows
+
+1. <https://gitforwindows.org/> から「Download」
+2. ダウンロードした `.exe` を実行
+3. たくさん質問されますが、**すべてデフォルトのまま**「Next」で OK
+
+### Mac
+
+1. 「ターミナル」を開く（アプリケーション → ユーティリティ）
+2. 次を入力して Enter：
+
+   ```bash
+   git --version
+   ```
+
+3. インストールを促すダイアログが出たら「インストール」を押す（Xcode コマンドラインツール、数分かかります）
+4. すでに `git version 2.xx.x` と表示されたら、インストール済み
+
+:::
+
+## 4. GitHub のアカウントを作る
+
+- <https://github.com/> で「Sign up」（無料）
+- **ユーザー名**は課題の提出に使います
+  - 後から変えにくいので、研究でも使えるような名前がおすすめ（例：`taro-chiba`）
+- 登録した**メールアドレス**と**ユーザー名**をメモしておく
+
+## 5. R パッケージをインストールする
+
+RStudio を起動し、左下の **Console** に以下を貼り付けて Enter（数分かかります）
+
+```r
+install.packages(c(
+  "tidyverse", "rgbif", "ape", "ftolr", "usethis", "gitcreds",
+  "sf", "rnaturalearth", "rnaturalearthdata", "canaper"
+))
+```
+
+::: {.panel-tabset}
+
+### Windows
+
+- 「Would you like to use a personal library instead?」と聞かれたら `yes`
+
+### Mac
+
+- 「Do you want to install from sources the packages which need compilation?」と聞かれたら `no`
+
+:::
+
+## 6. 動作確認
+
+Console に以下を貼り付けて Enter
+
+```r
+pkgs <- c("tidyverse", "rgbif", "ape", "ftolr", "usethis", "gitcreds",
+          "sf", "rnaturalearth", "rnaturalearthdata", "canaper")
+for (p in pkgs) {
+  ok <- requireNamespace(p, quietly = TRUE)
+  cat(if (ok) "OK  " else "NG  ", p, "\n")
+}
+cat("R:", as.character(getRversion()), "\n")
+cat("RStudio:", as.character(rstudioapi::versionInfo()$version), "\n")
+system("git --version")
+```
+
+- すべて `OK`、R が 4.4 以上、RStudio が 2026.04 以上、最後に `git version 2.xx.x` → **準備完了**
+- `NG` があれば、そのパッケージだけ `install.packages("パッケージ名")` で再インストール
+
+## 7. Posit Assistant をインストールする
+
+当日は、RStudio の中で動く **AI エージェント**「Posit Assistant」を使います
+
+1. <https://assistant.posit.co/downloads/rstudio/> の手順に従ってインストール
+2. RStudio を再起動し、Posit Assistant のパネルが表示されることを確認
+3. **API キーの設定は当日**行います（キーは当日配布）
+
+::: {.callout-warning}
+## API キーは「パスワード」です
+
+人に見せない・コードに書かない・GitHub に上げない。授業終了後に無効化します
+:::
+
+## なぜ事前に？
+
+- インストールには時間がかかる（パッケージだけで数分〜十数分）
+- パソコンによってはトラブルが起きることも
+
+. . .
+
+→ **当日の時間を解析に使うため**に、必ず事前に済ませてください
+
+## うまくいかないときは
+
+- エラーメッセージの**スクリーンショット**を付けて、Moodle かメール（`joelnitta@chiba-u.jp`）で質問してください
+- 当日 **12:30** から教室で個別に対応することもできます
+- 最後の「動作確認」で、全部 `OK` になれば準備完了です
+
+. . .
+
+**{{< meta day2-date >}}にお会いしましょう！**
